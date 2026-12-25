@@ -224,7 +224,13 @@ Schrijf een functie die de temperatuur van het gas in onze simulatie bepaalt:
 def temperature(particles) -> float:
     temp = 0.0 
     ### YOUR CODE HERE ###
-    return temp
+    k = 1.380649e-23
+    m = particles[0].m * 10**-20
+    v = np.mean([np.dot(p.v, p.v) for p in particles])
+    f = 2
+
+    return float(m * v / (f * k))
+
 ```
 
 <!-- #region tags=[] -->
@@ -247,12 +253,14 @@ for i in range(100):
     take_time_step(particles)
     # vastleggen van temperatuur per tijdstap
     ### YOUR CODE HERE ###
+    temperatures[i] = temperature(particles)
 
 plt.figure()
-plt.xlabel('Time')
-plt.ylabel('Temperature')
+plt.xlabel('$Time (ns)$')
+plt.ylabel('$Temperature (K)$')
 # plotten van tijd tegen temperatuur
 ### YOUR CODE HERE ###
+plt.plot(times, temperatures)
 plt.show()
 ```
 
@@ -337,6 +345,8 @@ Maak nu een simulatie waarin je de druk als functie van de tijd toont gedurende 
 
 Je zal zien dat deze grafiek niet een mooie vlakke vorm zal hebben.
 Wat zou je als verklaring hiervoor geven?
+
+soms botsen er veel deeljtes in één tijdstap tegen de wand en soms geen enkel deeltje.
 ```
 
 
@@ -348,6 +358,10 @@ pressures = np.zeros(100, dtype=float)
 times = np.linspace(1, 100, 100)
 
 ### YOUR CODE HERE ###
+create_particles(particles)
+for i in range(100):
+    take_time_step(particles)
+    pressures[i] = pressure
 
 plt.figure()
 plt.xlabel('Time [step]')
@@ -370,6 +384,8 @@ Om deze grafiek meer constant te maken kunnen we het aantal deeltjes sterk verho
 :label: ex-druktemp-5
 Probeer bovenstaande simulatie uit te voeren met 400 deeltjes, vergeet niet je volume ook aan te passen (wat zou anders het gevolg zijn).
 
+als het aantal deeltjes wordt vergroot zonder de vomule te vergroten zal er vaker botsingen met de wand plaatsvinden en er meer pieken komen.
+
 Klaar?
 Zet je initiële waarden weer terug.
 ```
@@ -377,7 +393,30 @@ Zet je initiële waarden weer terug.
 
 ```python tags=[]
 ### YOUR CODE HERE ###
+BOX_SIZE_0 = 10 * 400 / 40                # Hoogte en lengte startvolume
+N = 400                         # Aantal deeltjes
+V_0 = 1                        # Startsnelheid van deeltjes
+RADIUS = 0.3                   # Straal van moleculen
+DT = 0.1 * RADIUS / V_0        # Tijdstap om geen botsing te missen
 
+
+particles = []
+pressures = np.zeros(N, dtype=float)
+times = np.linspace(1, 100, N)
+
+### YOUR CODE HERE ###
+create_particles(particles)
+for i in range(N):
+    take_time_step(particles)
+    pressures[i] = pressure
+
+plt.figure()
+plt.xlabel('Time [step]')
+plt.ylabel('Pressure [a.u.]')
+
+plt.plot(times, pressures, '-r')
+
+plt.show()
 ```
 
 Een goedkoper alternatief bestaat uit het middelen van de druk over de tijd.
@@ -426,7 +465,17 @@ times = np.linspace(1, N_steps, N_steps)
 create_particles(particles)
 
 ### YOUR CODE HERE ###
+for i in range(N_steps):
+    take_time_step(particles)
+    pressures[i] = pressure
 
+plt.figure()
+plt.xlabel('Time [step]')
+plt.ylabel('Pressure [a.u.]')
+
+plt.plot(times, pressures, '-r')
+
+plt.show()
 ```
 
 Met de middeling kun je beter zien wat de gemiddelde waarde voor de druk in dit systeem is. Als dit voor jouw simulatie lastig is kan je de factor `alpha` aanpassen in de functie 'handle_walls`, zodat je over een langere periode het gemiddelde neemt. Hou daarbij wel rekening met de eis in [bovenstaande formule](int_norm)
@@ -437,7 +486,7 @@ We kunnen de gevonden druk nu wel uitdrukken in SI-eenheden met behulp van de vo
 ```
 
 ```{solution} ex-druktemp-7
-### YOUR CODE HERE ###
+te weinig deeltjes, want in in werkelijkheid zijn er veel meer deeltjes dan een paar honderd. Verder nemen we aan dat het een ideaal gas is en dat is niet zo. De beginsnelheid en massa kunnen anders zijn dan in de werkelijkheid en als laatste hebben we eeen tweedimensionale benadering terwijl het in het echt 3D is. In het kort is het model dus een vereenvoudigd model en zal daardoor afwijken van de realiteit.
 ```
 
 
@@ -449,7 +498,9 @@ Leg op basis van de vormen die je ziet en de bijbehorende wiskunde uit dat dit e
 ```
 
 ```{solution} ex-druktemp-8
-### YOUR CODE HERE ###
+bij iedere tijdstap wordt aangepast aan de nieuwste drukmeting --> voortscchrijdend
+
+het wordt telkens met een factor (1 − α) vermenigvuldigd --> exponentieel
 ```
 
 
@@ -480,6 +531,15 @@ Controleer of je uitkomst overeenkomt met de theorie en verifieer hiermee de cod
 
 ```python
 ### YOUR CODE HERE ###
+m = particles[0].m
+A = BOX_SIZE_0**2
+
+v2 = np.mean([np.dot(p.v, p.v) for p in particles])
+
+P = N * m * v2 / (2 * A)
+
+print("Theoretische druk:", P)
+print("Gemeten gemiddelde druk:", np.mean(pressures))
 ```
 
 In [de formule voor de tweedimensionale druk](2d_pressure) kan je de structuur van de ideale gaswet herkennen. 
@@ -493,7 +553,34 @@ Herleid dezelfde formule af voor het driedimensionale geval. Laat zien welke rel
 
 ```{solution} ex-druktemp9b
 Geef hier de relatie tussen de constanten...
-### YOUR CODE HERE ###
+
+delta_p_x = 2mv_x
+
+delta_t = 2L/v_x
+
+F = delta_p_x/v_x = 2mv_x/(2L/v_x) = mv_x^2/L
+
+F = Nmv_x^2/L
+
+P = F/A
+
+A = L^2
+
+P = Nmv_x^2/L^3
+
+V= L^3
+
+PV = Nmv_x^2
+
+vanwege symmetrie geldt v_x^2 = v_y^2 = v_z^2 = 1/3 v^2
+
+PV = 1/3 Nmv^2
+
+Nk_bT = 1/3 Nmv^2
+
+k_bT = 1/3 mv^2
+
+1/2 mv^2 = 3/2 k_bT
 ```
 
 
@@ -523,9 +610,63 @@ Je ziet dat de druk een statistisch bepaalde grootheid is die met de tijd variee
 ```
 
 ```python
+def run_pressure(N, steps = 20000):
+    global box_size_0, pressures
+    
+    box_size_0 = 10 * N/40
 
+    particles = []
+    pressures = np.zeros(steps)
+    pressure = 0.0
+    create_particles(particles)
 
+    for i in range(steps):
+        take_time_step(particles)
+        pressures[i] = pressure
 
+    return pressures
+
+pressures = run_pressure(400)
+
+plt.figure()
+plt.hist(pressures, bins=50, density=True)
+plt.xlabel('Pressure [a.u]')
+plt.ylabel('probability')
+plt.show()
+
+mean_400 = np.mean(pressures)
+std_400 = np.std(pressures)
+```
+
+```python
+def run_pressure(N, steps = 20000):
+    global box_size_0, pressures
+    
+    box_size_0 = 10 * N/40
+
+    particles = []
+    pressures = np.zeros(steps)
+    pressure = 0.0
+    create_particles(particles)
+
+    for i in range(steps):
+        take_time_step(particles)
+        pressures[i] = pressure
+
+    return pressures
+
+pressures = run_pressure(800)
+
+plt.figure()
+plt.hist(pressures, bins=50, density=True)
+plt.xlabel('Pressure [a.u]')
+plt.ylabel('probability')
+plt.show()
+
+mean_800 = np.mean(pressures)
+std_800 = np.std(pressures)
+
+std = std_400 * np.sqrt(400/1e23)
 ```
 
 ```python
