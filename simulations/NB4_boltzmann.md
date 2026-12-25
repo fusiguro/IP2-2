@@ -166,6 +166,11 @@ def create_uniform_particles(particles):
     """ Leegmaken en opnieuw aanmaken van deeltjes met uniforme snelheid in lijst """
     particles.clear()
     ### YOUR CODE HERE ###
+    for i in range(N):
+        vx = 0
+        vy = np.random.choice([-V_0, V_0])       
+        pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2)
+        particles.append(ParticleClass(m=1.0, v=[vx, vy], r=pos, R=RADIUS))
 ```
 
 
@@ -177,10 +182,35 @@ Creëer `N` deeltjes met deze functie en plot hiervan de kinetische energie in d
 ```python tags=["NB4_numsteps"]
 # Jouw antwoord
 
-#def calculate_num_steps():
-#    return ...
+def calculate_num_steps():
+   return int(2 * BOX_SIZE_0 / (V_0 * DT))
 
 ### YOUR CODE HERE ###
+particles = []
+create_uniform_particles(particles)
+num_steps = calculate_num_steps()
+
+E_kin_x = []
+E_kin_y = []
+tijd = []
+
+for step in range(num_steps):
+    Ex = sum(0.5 * p.m * p.v[0]**2 for p in particles)
+    Ey = sum(0.5 * p.m * p.v[1]**2 for p in particles)
+
+    E_kin_x.append(Ex)
+    E_kin_y.append(Ey)
+    tijd.append(step * DT)
+
+    take_time_step(particles)
+
+plt.figure()
+plt.plot(tijd, E_kin_x, label="$E_{kin,x}$")
+plt.plot(tijd, E_kin_y, label="$E_{kin,y}$")
+plt.xlabel("tijd")
+plt.ylabel("$E_{kin}$")
+plt.legend()
+plt.show()
 ```
 
 <!-- #region tags=[] -->
@@ -203,7 +233,6 @@ for i in range(num_steps):
     take_time_step(particles)
 
 speeds = [np.linalg.norm(p.v) for p in particles]
-
 
 plt.figure()
 plt.xlabel('Speed')
@@ -371,6 +400,24 @@ norm_counts = tot_counts / 20
 
 def maxwell2d(v,a):
 ### YOUR CODE HERE ###
+    return a * v * np.exp(-a * v**2 / 2)
+
+center_bins = (bins[:-1] + bins[1:]) / 2
+popt, pcov = curve_fit(maxwell2d, center_bins, norm_counts)
+
+a = popt[0]
+
+k_B = 1.380649e-23
+m = particles[0].m
+T = m / (k_B * a)
+v_fit = np.linspace(0, 3*V_0, 200)
+
+plt.stairs(norm_counts, bins, fill=True)
+plt.plot(v_fit, maxwell2d(v_fit, *popt), 'r-', label="fit")
+plt.legend()
+plt.show()
+
+print(f"Temperatuur = {T} K")
 ```
 
 ```{exercise}
@@ -390,5 +437,60 @@ We kunnen deze opdracht makkelijk uitbreiden door de deeltjes van verschillende 
 ```
 
 ```python tags=["NB4_excellent"]
+# jouw antwoord
+
+def create_uniform_particles(particles):
+    """ Leegmaken en opnieuw aanmaken van deeltjes met uniforme snelheid in lijst """
+    particles.clear()
+    ### YOUR CODE HERE ###
+    for i in range(N):
+        vx = 0
+        vy = np.random.choice([-V_0, V_0])       
+        pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2)
+        if i < N/2:
+            m = 1.0
+        else:
+            m = 4.0
+
+        particles.append(ParticleClass(m=m, v=[vx, vy], r=pos, R=RADIUS))
+
+particles = []
+create_uniform_particles(particles)
+
+for i in range(5000):
+    take_time_step(particles)
+
+speeds_light = []
+speeds_heavy = []
+
+for p in particles:
+    speed = np.linalg.norm(p.v)
+
+    if p.m == 1.0:
+        speeds_light.append(speed)
+    else:
+        speeds_heavy.append(speed)
+
+plt.figure()
+plt.hist(speeds_light, bins=15, density=True, label="lichte deeltjes")
+plt.hist(speeds_heavy, bins=15, density=True, label="zware deeltjes")
+plt.xlabel("snelheid")
+plt.ylabel("kansdichtheid")
+plt.legend()
+plt.show()
+
+E_light = [0.5 * p.m * np.dot(p.v, p.v) for p in particles if p.m == 1.0]
+E_heavy = [0.5 * p.m * np.dot(p.v, p.v) for p in particles if p.m == 4.0]
+
+plt.figure()
+plt.hist(E_light, bins=15, density=True, label="Lichte deeltjes")
+plt.hist(E_heavy, bins=energy_bins, density=True, label="Zware deeltjes")
+plt.xlabel("$E_{kin}$")
+plt.ylabel("kansdichtheid")
+plt.legend()
+plt.show()
+```
+
+```python
 
 ```
